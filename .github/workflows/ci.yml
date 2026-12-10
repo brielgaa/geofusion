@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,6 +18,53 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m compileall -q src dashboard tests
-      - name: Run tests
+        run: python -m compileall -q src dashboard tests demo
+      - name: Run tests (includes the end-to-end synthetic demo)
         run: python -m pytest -q -m "not private_data"
+
+  synthetic-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run the full demo on synthetic data
+        run: python demo/run_demo.py --metrics-output demo-metrics/demo_metrics.json
+      - name: Upload synthetic metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-demo-metrics
+          path: demo-metrics/demo_metrics.json
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Data boundary check
+        run: python .github/scripts/check_data_boundary.py
+      # gitleaks-action only scans the commits of the push or pull request.
+      # The pinned CLI below scans the full history of every branch on each run.
+      - name: Install gitleaks (pinned, checksum verified)
+        env:
+          GITLEAKS_VERSION: "8.24.3"
+        run: |
+          set -euo pipefail
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$archive" "$base/$archive"
+          curl -sSfL -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${archive}\$" checksums.txt | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          rm -f "$archive" checksums.txt
+      - name: Secret scan (full history, all branches)
+        run: |
+          "$RUNNER_TEMP/gitleaks/gitleaks" git . --log-opts="--all" --redact --verbose --exit-code 1

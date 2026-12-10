@@ -183,7 +183,7 @@ def render(context: OperationalContext) -> None:
     with st.form("operational_query_form"):
         input_col, number_col, submit_col = st.columns([5, 1.35, 1], gap="medium")
         with input_col:
-            value = st.text_input("Via, coordenadas ou ID", value=prefill, placeholder="AV. ENG BILLINGS · -23.55,-46.73 · ID 2097")
+            value = st.text_input("Via, coordenadas ou ID", value=prefill, placeholder="RUA EXEMPLO · -23.93,-46.73 · ID DEMO-R0001")
         with number_col:
             number = st.text_input("Número (opcional)", placeholder="3400")
         with submit_col:

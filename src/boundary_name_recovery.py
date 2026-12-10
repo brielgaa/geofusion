@@ -817,7 +817,7 @@ def load_name_problem_rows(sample: int | None = None, only_side: str | None = No
     quality = pd.read_csv(QUALITY_INPUT, dtype=str, encoding="utf-8-sig", keep_default_na=False).set_index("id") if QUALITY_INPUT.exists() else pd.DataFrame()
     marker_text = audit.root_cause.fillna("") + "|" + audit.secondary_causes.fillna("")
     # Keep the population identical to boundary_contradiction_report.json:
-    # its official 661 count is secondary_causes containing BOUNDARY_NAME_.
+    # its official count is secondary_causes containing BOUNDARY_NAME_.
     mask = audit.secondary_causes.fillna("").str.contains("BOUNDARY_NAME_", case=False, regex=False) | audit.root_cause.fillna("").str.contains("NAME_PROBLEM", case=False, regex=False)
     audit = audit[mask].copy()
     if only_problem_type:

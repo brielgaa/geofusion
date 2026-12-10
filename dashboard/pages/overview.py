@@ -46,7 +46,7 @@ def render(context: OperationalContext) -> None:
     section_title("Entrada operacional", "pesquisa reproduzível")
     search_col, button_col = st.columns([6, 1], gap="medium")
     with search_col:
-        search = st.text_input("Buscar via, número ou ID do recape", placeholder="Ex.: AV. ENG BILLINGS 3400 · ID 2097 · -23.55,-46.73", label_visibility="collapsed", key="home_search")
+        search = st.text_input("Buscar via, número ou ID do recape", placeholder="Ex.: RUA EXEMPLO 100 · ID DEMO-R0001 · -23.93,-46.73", label_visibility="collapsed", key="home_search")
     with button_col:
         st.write("")
         if st.button("Consultar", type="primary", use_container_width=True, key="home_search_button"):

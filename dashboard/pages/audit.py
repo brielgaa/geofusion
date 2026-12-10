@@ -31,7 +31,7 @@ def render(context: OperationalContext) -> None:
     record_ids = context.recapes["record_id"].astype(str).tolist()
     input_id, select_col = st.columns([2, 3], gap="medium")
     with input_id:
-        record_id = st.text_input("ID do recape", placeholder="Ex.: 2097", key="audit_record_id")
+        record_id = st.text_input("ID do recape", placeholder="Ex.: DEMO-R0001", key="audit_record_id")
     with select_col:
         selected = st.selectbox("Ou selecione um ID carregado", [""] + record_ids[:2000], key="audit_record_select")
     record_id = record_id.strip() or selected

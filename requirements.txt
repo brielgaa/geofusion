@@ -1,5 +1,7 @@
 pandas==2.2.2
 streamlit==1.35.0
+# streamlit 1.35 exige numpy<2; versões recentes do pyarrow exigem numpy>=2 e quebram st.dataframe (20.x validado).
+pyarrow<21
 plotly
 openpyxl
 rapidfuzz
