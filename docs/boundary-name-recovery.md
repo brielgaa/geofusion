@@ -46,11 +46,11 @@ Todas são shadow. O relatório inclui hashes antes/depois dos arquivos protegid
 
 ## Resultado da execução completa
 
-Na execução final sobre a população oficial de 661 casos (1.322 lados), o engine encontrou 86 lados `NAME_RECOVERED_HIGH`, 138 `NAME_RECOVERED_MEDIUM`, 780 ambíguos, 11 não encontrados e 307 em contradição de dados. Em projeção por caso, isso correspondeu a 2 casos potencialmente HIGH e 218 potencialmente MEDIUM; nenhuma decisão oficial foi aplicada.
+A execução completa roda sobre a população oficial local e registra, por lado e por caso, as classes `NAME_RECOVERED_HIGH`, `NAME_RECOVERED_MEDIUM`, ambíguo, não encontrado e contradição de dados. Nenhuma decisão oficial é aplicada.
 
-Os controles positivos tiveram 720 casos, recovery rate de 33,47%, acurácia top-1 de 67,50% e top-2 de 67,50%. A baixa taxa de promoção é intencional: o candidato correto frequentemente foi identificado, mas não recebeu evidência suficiente para promoção. Os 250 controles negativos foram todos rejeitados (falsa aceitação de 0%; limite superior de Wilson de 1,51%). Cada tipo de controle teve pelo menos 30 casos.
+Os controles positivos medem recovery rate e acurácia top-1/top-2; os controles negativos medem falsa aceitação com intervalo de Wilson. Cada tipo de controle precisa de pelo menos 30 casos. A baixa taxa de promoção é intencional: o candidato correto pode ser identificado sem receber evidência suficiente para promoção.
 
-Foram gerados 305 candidatos de alias, dos quais 18 ficaram como `CONTEXTUAL_ALIAS` e nenhum como `GLOBAL_ALIAS`. Portanto, nenhum alias global tem evidência suficiente nesta execução. O principal sinal lexical observado foi a combinação de abreviação, acento e variações de tokens; isso não constitui validação para uma nova heurística oficial.
+Os candidatos de alias são classificados como `CONTEXTUAL_ALIAS` ou `GLOBAL_ALIAS`; um alias global exige recorrência, baixa ambiguidade e confirmação geográfica. As contagens da execução sobre dados operacionais não são publicadas; elas ficam no relatório local em `data/processed/`.
 
 ## Limitações
 

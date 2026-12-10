@@ -57,4 +57,4 @@ Esta camada é exclusivamente de apresentação. Não altera RoadGraph, StreetRe
 git diff --check
 ```
 
-O teste de integração do dashboard confirma 5.022 recapes, 1.577 geometrias oficiais, os quatro estados de proteção e a ambiguidade de `AVENIDA PAULISTA`. Os hashes em `data/processed/operational_dashboard_protected_hashes_*.json` registram que o núcleo geoespacial, aliases, outputs oficiais e shadows protegidos permaneceram sem alteração.
+O teste de integração do dashboard (marcado como `private_data`) confirma a contagem de recapes e de geometrias oficiais do conjunto local, os quatro estados de proteção e a ambiguidade de `AVENIDA PAULISTA`. Os hashes em `data/processed/operational_dashboard_protected_hashes_*.json` registram que o núcleo geoespacial, aliases, outputs oficiais e shadows protegidos permaneceram sem alteração.

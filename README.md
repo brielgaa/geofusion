@@ -72,37 +72,26 @@ The dashboard includes:
 
 See [Operational Dashboard](docs/operational-dashboard.md) for the page-level contracts.
 
-## Current results
+## Results
 
-The following values come from the current local operational artifacts and dashboard classification:
+GeoFusion classifies every resurfacing record into one mutually exclusive operational quality tier:
 
-| Operational quality tier | Records | Share |
-| --- | ---: | ---: |
-| Official geometry | 1,577 | 31.4% |
-| Shadow · high / medium | 445 | 8.9% |
-| Estimated | 2,121 | 42.2% |
-| Unresolved | 879 | 17.5% |
-| **Total resurfacing records** | **5,022** | **100.0%** |
+| Operational quality tier | Meaning |
+| --- | --- |
+| Official geometry | Geometry taken from the official road-network source |
+| Shadow · high / medium | Reconstructed geometry supported by independent evidence; never promoted automatically |
+| Estimated | Approximate geometry with insufficient independent support |
+| Unresolved | No defensible geometry |
 
-These tiers are mutually exclusive in the dashboard. `Official + shadow high/medium` is a stronger evidence grouping, not a claim of official coverage. Diagnostic reports use their own scope and must not be added to these counts without checking overlap.
+`Official + shadow high/medium` is a stronger evidence grouping, not a claim of official coverage. Diagnostic reports use their own scope and must not be added to these tiers without checking overlap.
 
-Additional availability indicators:
+Operational counts are deliberately not published. The project's inputs are operational datasets that are not redistributable; a reproducible synthetic dataset with its own published metrics is planned.
 
-- **Surface attribute availability:** 3,289 / 5,022 records, approximately 65.5%. This is not geometry coverage.
-- **Street-number lookup support:** approximately 92.0% of 217,212 road segments have number ranges. This is lookup support, not address accuracy.
-- **Protection:** status uses the explicit resurfacing completion date when available. Notification receipt dates are never substituted as execution dates.
+Protection status uses the explicit resurfacing completion date when available. Notification receipt dates are never substituted as execution dates.
 
 ## Consensus evidence
 
-The current Consensus artifact is `SHADOW_ONLY` and records no official promotions:
-
-| Consensus class | Records |
-| --- | ---: |
-| `CONSENSUS_HIGH` | 0 |
-| `CONSENSUS_MEDIUM` | 20 |
-| `CONFLICTING_EVIDENCE` | 1,877 |
-| `INSUFFICIENT_EVIDENCE` | 2,514 |
-| `REJECTED_BY_CONSENSUS` | 611 |
+The Consensus layer runs in `SHADOW_ONLY` mode and records no official promotions. Each record receives one of `CONSENSUS_HIGH`, `CONSENSUS_MEDIUM`, `CONFLICTING_EVIDENCE`, `INSUFFICIENT_EVIDENCE` or `REJECTED_BY_CONSENSUS`.
 
 The Consensus layer is deliberately not conflated with the geometry-quality shadow layer. Read [Consensus Evidence](docs/consensus-evidence.md) for its evidence families and limitations.
 
@@ -171,8 +160,7 @@ geofusion/
 
 ## Validation
 
-- Public CI: 319 tests pass without private operational artifacts; 8 private-data tests are intentionally deselected.
-- Full local validation: 375 tests pass with the complete local operational artifacts.
+- Public CI runs the full test suite except tests marked `private_data`, which require local operational artifacts and are intentionally deselected.
 - Python modules compile successfully with `compileall`.
 - The persisted index has a valid metadata contract and deterministic build artifacts.
 - The lookup equivalence sample is 1,000 / 1,000 with zero mismatches.
@@ -182,7 +170,7 @@ Validation is evidence about the tested artifacts and scenarios. It is not a cla
 
 ## Limitations
 
-- Official geometry currently covers 31.4% of resurfacing records; reconstructed tiers are not official geometry.
+- Official geometry covers only part of the resurfacing records; reconstructed tiers are not official geometry.
 - Estimated geometry is not equivalent to independently validated geometry.
 - Execution date is not universally available; notification receipt is not treated as execution.
 - Coordinate lookups initialize heavier spatial resources than text lookups.

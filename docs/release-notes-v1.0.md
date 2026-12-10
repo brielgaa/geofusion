@@ -15,9 +15,7 @@ GeoFusion v1.0 packages the completed operational geospatial reconstruction and 
 
 ## Validated state
 
-- 375 tests passing locally.
-- 5,022 resurfacing records in the current operational artifact set.
-- 1,577 official geometries, or 31.4% of the resurfacing population.
+- Full local test suite passing, including private-data tests.
 - 1,000 / 1,000 persisted-index equivalence checks with zero mismatches.
 - 217,212 indexed road segments in an approximately 53.4 MB SQLite index.
 - Cold street-plus-number lookup improved from approximately 20.01 seconds to 2.20 milliseconds in the recorded benchmark.
