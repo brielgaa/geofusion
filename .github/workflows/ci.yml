@@ -50,7 +50,21 @@ jobs:
           python-version: "3.11"
       - name: Data boundary check
         run: python .github/scripts/check_data_boundary.py
-      - name: Secret scan (full history)
-        uses: gitleaks/gitleaks-action@v2
+      # gitleaks-action only scans the commits of the push or pull request.
+      # The pinned CLI below scans the full history of every branch on each run.
+      - name: Install gitleaks (pinned, checksum verified)
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: "8.24.3"
+        run: |
+          set -euo pipefail
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$archive" "$base/$archive"
+          curl -sSfL -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${archive}\$" checksums.txt | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          rm -f "$archive" checksums.txt
+      - name: Secret scan (full history, all branches)
+        run: |
+          "$RUNNER_TEMP/gitleaks/gitleaks" git . --log-opts="--all" --redact --verbose --exit-code 1
