@@ -102,3 +102,6 @@ tests/test_image_geometry.py
 tests/test_image_geometry_v2.py
 tests/test_map_registration.py
 tests/test_smartsub_coverage_audit.py
+
+# Demo sintético: workspace descartável
+demo/workspace/

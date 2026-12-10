@@ -7,7 +7,9 @@ GeoFusion resolves inconsistent street records, reconstructs resurfacing segment
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![CI](https://github.com/brielgaa/geofusion/actions/workflows/ci.yml/badge.svg)](https://github.com/brielgaa/geofusion/actions/workflows/ci.yml)
 
-> Public-release note: operational inputs, generated outputs, caches and review artifacts are intentionally excluded from the repository. See [the local data boundary](data/README.md) before running a public copy.
+> Public-release note: operational inputs, generated outputs, caches and review artifacts are intentionally excluded from the repository. See [the local data boundary](data/README.md) before running a public copy. A reproducible [synthetic dataset](docs/synthetic-demo.md) lets anyone run the full pipeline and dashboard; every metric published here comes from it.
+
+![Synthetic city: resurfacing records routed by the official pipeline](docs/img/demo/00-cidade-sintetica.png)
 
 ## What it does
 
@@ -74,6 +76,21 @@ See [Operational Dashboard](docs/operational-dashboard.md) for the page-level co
 
 ## Results
 
+All values below come from the [synthetic demo dataset](docs/synthetic-demo.md) (default seed, 109 resurfacing records, 900 notifications, 410 road segments). Operational counts are deliberately not published.
+
+| Layer | Metric | Synthetic result |
+| --- | --- | ---: |
+| Routing | Records with the expected routing outcome | 99.1% |
+| Routing | Geometry recall where a valid geometry exists | 98.9% |
+| Routing | Geometries produced where none should exist | 0 |
+| Routing | Median Hausdorff distance to the true geometry | 0.01 m |
+| Reconciliation | Links to a resurfacing record on the correct street | 100.0% |
+| Reconciliation | Notifications on streets without resurfacing correctly left unlinked | 100.0% |
+| Reconciliation | Links to the exact record covering the notification's block | 46.9% |
+| Shadow | Estimates without a valid geometry rejected by the validator | 100% |
+
+The reconciliation is street-level by design (fuzzy name plus postal code or a 300 m radius), so a link does not prove that the notification's own block was resurfaced. The scenarios are designed, not sampled from reality: the numbers show that the code behaves as specified, not real-world accuracy. See [the demo documentation](docs/synthetic-demo.md) for the scenario list and limitations.
+
 GeoFusion classifies every resurfacing record into one mutually exclusive operational quality tier:
 
 | Operational quality tier | Meaning |
@@ -83,11 +100,15 @@ GeoFusion classifies every resurfacing record into one mutually exclusive operat
 | Estimated | Approximate geometry with insufficient independent support |
 | Unresolved | No defensible geometry |
 
-`Official + shadow high/medium` is a stronger evidence grouping, not a claim of official coverage. Diagnostic reports use their own scope and must not be added to these tiers without checking overlap.
+`Official + shadow high/medium` is a stronger evidence grouping, not a claim of official coverage. Protection status uses the explicit resurfacing completion date when available. Notification receipt dates are never substituted as execution dates.
 
-Operational counts are deliberately not published. The project's inputs are operational datasets that are not redistributable; a reproducible synthetic dataset with its own published metrics is planned.
+| Home | Street lookup |
+| --- | --- |
+| ![Home](docs/img/demo/01-home.png) | ![Street lookup](docs/img/demo/02-consulta-de-via.png) |
+| **Audit** | **Quality** |
+| ![Audit](docs/img/demo/04-auditoria.png) | ![Quality](docs/img/demo/05-qualidade.png) |
 
-Protection status uses the explicit resurfacing completion date when available. Notification receipt dates are never substituted as execution dates.
+Screenshots taken from the dashboard running on the synthetic workspace.
 
 ## Consensus evidence
 
@@ -116,34 +137,41 @@ Python, Pandas, GeoPandas, Shapely, PyProj, NetworkX, RapidFuzz, SQLite, Streaml
 
 ## Quick start
 
-The repository is tested on Python 3.11+.
+The repository is tested on Python 3.11.
 
-```powershell
+```bash
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m pytest -q -m "not private_data"
 ```
 
-The public command exercises tests that do not require private operational artifacts. With the complete local dataset available, run the full suite with `python -m pytest -q`.
+### Run the synthetic demo
 
-To build the persisted text index when the required local source data is available:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.operational.build_lookup_index --root . --benchmark
+```bash
+python demo/run_demo.py
+python -m streamlit run demo/workspace/dashboard/app.py
 ```
 
-To open the dashboard:
+The demo generates the synthetic city, runs the official pipeline, the lookup index and the shadow layers inside the disposable `demo/workspace/`, and writes the metrics to `demo/workspace/demo_metrics.json`. It never touches the repository's `data/` directory.
 
-```powershell
-.\.venv\Scripts\streamlit.exe run dashboard/app.py
+### Run on local operational data
+
+With source files under `data/raw/`, run the official pipeline and build the persisted text index:
+
+```bash
+python src/transform.py
+python -m src.operational.build_lookup_index --root . --benchmark
+python -m streamlit run dashboard/app.py
 ```
+
+With the complete local dataset available, `python -m pytest -q` also runs the tests marked `private_data`.
 
 ## Data requirements
 
 Operational inputs are not shipped. A complete local run expects source files under `data/raw/` and generated artifacts under `data/processed/` and `data/cache/`. Those directories may contain addresses, coordinates, work-order identifiers, internal source extracts, downloaded images, checkpoints or human-review decisions.
 
-Do not copy those directories into a public repository. A sanitized demo dataset is not included in v1.0; creating one is a future release task that requires explicit data-ownership review.
+Do not copy those directories into a public repository. For a public, reproducible run, use the [synthetic demo dataset](docs/synthetic-demo.md) instead.
 
 ## Repository structure
 
@@ -153,6 +181,7 @@ geofusion/
 ├── src/                geospatial, audit and operational engines
 │   ├── operational/    persisted lookup and operational services
 ├── tests/              regression and semantic tests
+├── demo/               synthetic dataset generator, demo runner and metrics
 ├── docs/               architecture, operations and evidence notes
 ├── data/config/        tracked configuration
 └── data/               local inputs and generated artifacts; not public
@@ -161,6 +190,8 @@ geofusion/
 ## Validation
 
 - Public CI runs the full test suite except tests marked `private_data`, which require local operational artifacts and are intentionally deselected.
+- CI runs the complete pipeline end to end on the synthetic dataset and asserts minimum routing and reconciliation results against its ground truth.
+- CI checks that no data files or generated artifacts are versioned and scans the full history for secrets.
 - Python modules compile successfully with `compileall`.
 - The persisted index has a valid metadata contract and deterministic build artifacts.
 - The lookup equivalence sample is 1,000 / 1,000 with zero mismatches.
@@ -175,9 +206,11 @@ Validation is evidence about the tested artifacts and scenarios. It is not a cla
 - Execution date is not universally available; notification receipt is not treated as execution.
 - Coordinate lookups initialize heavier spatial resources than text lookups.
 - Operational datasets may not be redistributable.
+- The synthetic city is a regular grid; it does not reproduce every irregularity of a real road network.
 
 ## Documentation
 
+- [Synthetic demo dataset](docs/synthetic-demo.md)
 - [Architecture](docs/architecture.md)
 - [Data flow](docs/data-flow.md)
 - [Running](docs/running.md)

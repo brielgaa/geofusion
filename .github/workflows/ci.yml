@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,6 +18,39 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m compileall -q src dashboard tests
-      - name: Run tests
+        run: python -m compileall -q src dashboard tests demo
+      - name: Run tests (includes the end-to-end synthetic demo)
         run: python -m pytest -q -m "not private_data"
+
+  synthetic-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run the full demo on synthetic data
+        run: python demo/run_demo.py --metrics-output demo-metrics/demo_metrics.json
+      - name: Upload synthetic metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-demo-metrics
+          path: demo-metrics/demo_metrics.json
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Data boundary check
+        run: python .github/scripts/check_data_boundary.py
+      - name: Secret scan (full history)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

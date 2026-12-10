@@ -35,12 +35,19 @@ PAGES = {
 }
 
 
+def dataset_label(context: OperationalContext) -> str:
+    """Rótulo da origem dos dados; o demo marca ``pipeline_run.json`` com ``dataset=synthetic``."""
+    if str(context.pipeline_run.get("dataset", "")).lower() == "synthetic":
+        return "Dados sintéticos de demonstração"
+    return "Dados operacionais"
+
+
 def render_topbar(context: OperationalContext) -> str:
     st.markdown(
         f"""
         <div class="gf-topbar">
           <div class="gf-brand"><span class="gf-brand-mark"></span>GeoFusion <span style="color:#8FA1B7;font-weight:500">/ operacional</span></div>
-          <div class="gf-topbar-note">Dados operacionais · referência {REFERENCE_DATE.strftime('%d/%m/%Y')}</div>
+          <div class="gf-topbar-note">{dataset_label(context)} · referência {REFERENCE_DATE.strftime('%d/%m/%Y')}</div>
         </div>
         """,
         unsafe_allow_html=True,

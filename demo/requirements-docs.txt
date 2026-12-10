@@ -1,0 +1,3 @@
+# Dependências opcionais, só para gerar a figura e as capturas de tela do demo.
+matplotlib<3.10
+playwright
