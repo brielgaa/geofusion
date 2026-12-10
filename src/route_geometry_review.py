@@ -210,7 +210,7 @@ def load_review_data(
     report_path: Path | str = DEFAULT_QUALITY_REPORT_PATH,
     same_transversal_path: Path | str = DEFAULT_SAME_TRANSVERSAL_PATH,
 ) -> pd.DataFrame:
-    """Une as fontes read-only e devolve os 5.022 casos sem parsear geometria."""
+    """Une as fontes read-only e devolve todos os casos sem parsear geometria."""
     recape = _ensure_id(_read_csv(recape_path)).drop_duplicates("id", keep="last")
     quality = _prepare_quality(_read_csv(quality_path), "quality")
     audit = _prepare_quality(_read_csv(audit_path), "audit")

@@ -190,7 +190,7 @@ geofusion/
 ## Validation
 
 - Public CI runs the full test suite except tests marked `private_data`, which require local operational artifacts and are intentionally deselected.
-- CI runs the complete pipeline end to end on the synthetic dataset and asserts minimum routing and reconciliation results against its ground truth.
+- CI runs the complete pipeline end to end on the synthetic dataset and asserts minimum routing and reconciliation results against its ground truth. Metrics are computed only after integrity checks on every join (missing, duplicated or unknown identifiers fail the run).
 - CI checks that no data files or generated artifacts are versioned and scans the full history for secrets.
 - Python modules compile successfully with `compileall`.
 - The persisted index has a valid metadata contract and deterministic build artifacts.

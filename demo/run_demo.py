@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from demo.metrics import compute  # noqa: E402
+from demo.metrics import MetricsIntegrityError, compute  # noqa: E402
 from demo.synthetic_city import DEFAULT_SEED, write_dataset  # noqa: E402
 
 DEFAULT_WORKSPACE = REPO / "demo" / "workspace"
@@ -45,17 +45,60 @@ SHADOW_STAGES = [
 
 
 MARKER = ".geofusion-demo-workspace"
+# Dentro do repositório, o workspace só pode ficar sob demo/workspace/.
+ALLOWED_WORKSPACE_ROOT_IN_REPO = REPO / "demo" / "workspace"
+# Diretórios do repositório onde o arquivo de métricas nunca pode ser gravado.
+PROTECTED_OUTPUT_DIRS = tuple(REPO / name for name in ("src", "dashboard", "tests", "docs", "data", "demo", ".git", ".github", ".streamlit"))
+
+
+def _is_within(path: Path, root: Path) -> bool:
+    return path == root or root in path.parents
+
+
+def validate_workspace(workspace: Path) -> Path:
+    """Valida o caminho do workspace sem efeitos colaterais; devolve o caminho resolvido."""
+    resolved = workspace.expanduser().resolve()
+    home = Path.home().resolve()
+    if resolved == Path(resolved.anchor) or resolved == home:
+        raise SystemExit(f"Workspace inválido (raiz ou diretório pessoal): {resolved}")
+    if _is_within(REPO, resolved):
+        raise SystemExit(f"Workspace inválido (é o repositório ou um diretório ancestral dele): {resolved}")
+    if _is_within(resolved, REPO) and not _is_within(resolved, ALLOWED_WORKSPACE_ROOT_IN_REPO):
+        raise SystemExit(f"Workspace inválido: dentro do repositório, use {ALLOWED_WORKSPACE_ROOT_IN_REPO}")
+    if resolved.exists():
+        if not resolved.is_dir():
+            raise SystemExit(f"Workspace inválido (não é diretório): {resolved}")
+        if not (resolved / MARKER).is_file():
+            raise SystemExit(f"{resolved} existe e não foi criado pelo demo; escolha outro --workspace.")
+    return resolved
+
+
+def validate_metrics_output(output: Path) -> Path:
+    """Impede que --metrics-output sobrescreva arquivos que não sejam métricas do próprio demo."""
+    if output.is_symlink():
+        raise SystemExit(f"--metrics-output não pode ser um link simbólico: {output}")
+    resolved = output.expanduser().resolve()
+    if resolved.suffix.lower() != ".json":
+        raise SystemExit(f"--metrics-output precisa terminar em .json: {resolved}")
+    in_workspace_area = _is_within(resolved, ALLOWED_WORKSPACE_ROOT_IN_REPO)
+    if not in_workspace_area and (resolved.parent == REPO or any(_is_within(resolved, d) for d in PROTECTED_OUTPUT_DIRS)):
+        raise SystemExit(f"--metrics-output aponta para uma área protegida do repositório: {resolved}")
+    if resolved.exists():
+        if not resolved.is_file():
+            raise SystemExit(f"--metrics-output não é um arquivo: {resolved}")
+        try:
+            previous = json.loads(resolved.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            previous = None
+        if not (isinstance(previous, dict) and previous.get("dataset") == "synthetic" and "routing" in previous):
+            raise SystemExit(f"--metrics-output já existe e não é um arquivo de métricas do demo: {resolved}")
+    return resolved
 
 
 def prepare_workspace(workspace: Path) -> None:
     """Recria o workspace. Só apaga diretórios criados pelo próprio demo (arquivo marcador)."""
-    workspace = workspace.resolve()
-    protected = [REPO / name for name in ("data", "src", "dashboard", "tests", "docs", ".git")]
-    if workspace == REPO or workspace in protected or any(p in workspace.parents for p in protected):
-        raise SystemExit(f"Workspace inválido: {workspace}")
+    workspace = validate_workspace(workspace)
     if workspace.exists():
-        if not (workspace / MARKER).exists():
-            raise SystemExit(f"{workspace} existe e não foi criado pelo demo; escolha outro --workspace.")
         shutil.rmtree(workspace)
     workspace.mkdir(parents=True)
     (workspace / MARKER).write_text("workspace descartável do demo sintético\n", encoding="utf-8")
@@ -97,7 +140,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--metrics-output", type=Path, default=None, help="grava as métricas em JSON")
     args = parser.parse_args(argv)
 
-    workspace = args.workspace.resolve()
+    # Valida os dois caminhos antes de qualquer escrita ou exclusão.
+    workspace = validate_workspace(args.workspace)
+    output = validate_metrics_output(args.metrics_output or workspace / "demo_metrics.json")
     prepare_workspace(workspace)
     manifest = write_dataset(workspace, seed=args.seed, recapes=args.recapes, notifications=args.notifications)
     print(f"Base sintética: {manifest['counts']} (seed={manifest['seed']})")
@@ -118,9 +163,12 @@ def main(argv: list[str] | None = None) -> int:
             stages.append(result)
             print(f"  {label}: exit={result['exit_code']} ({result['seconds']}s)")
 
-    metrics = compute(workspace)
+    try:
+        metrics = compute(workspace)
+    except MetricsIntegrityError as exc:
+        print(f"Métricas não calculadas: {exc}")
+        return 3
     metrics["stages"] = stages
-    output = args.metrics_output or workspace / "demo_metrics.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(metrics, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     routing, matching = metrics["routing"], metrics["matching"]
